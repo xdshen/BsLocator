@@ -61,6 +61,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         prefs.edit().putBoolean("use_tanh_model", useTanh).apply()
     }
 
+    /** 地图图层模式：true = 卫星影像（校验轨迹对准时用），false = 矢量图 */
+    private val _mapSatellite = mutableStateOf(prefs.getBoolean("map_satellite", false))
+    val mapSatellite: State<Boolean> = _mapSatellite
+
+    fun setMapSatellite(satellite: Boolean) {
+        _mapSatellite.value = satellite
+        prefs.edit().putBoolean("map_satellite", satellite).apply()
+    }
+
     // WorkManager observer tracking (to prevent memory leaks)
     private var currentWorkObserver: androidx.lifecycle.Observer<WorkInfo>? = null
     private var currentWorkId: java.util.UUID? = null

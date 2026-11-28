@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,6 +54,16 @@ fun MapScreen(viewModel: MainViewModel, onEstimateRequest: (Long) -> Unit = {}) 
             TopAppBar(
                 title = { Text("测量轨迹 - 高德地图") },
                 actions = {
+                    // 卫星影像/矢量图切换（校验轨迹与真实地形是否对齐）
+                    val satellite by viewModel.mapSatellite
+                    IconButton(onClick = { viewModel.setMapSatellite(!satellite) }) {
+                        Icon(
+                            imageVector = Icons.Default.Layers,
+                            contentDescription = if (satellite) "切换到矢量图" else "切换到卫星影像",
+                            tint = if (satellite) MaterialTheme.colorScheme.primary
+                                   else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     // Clear BS marker button (only when estimation exists)
                     if (estimationResults.isNotEmpty()) {
                         IconButton(onClick = { viewModel.clearEstimationResult() }) {
@@ -199,7 +210,8 @@ fun MapScreen(viewModel: MainViewModel, onEstimateRequest: (Long) -> Unit = {}) 
                 },
                 onCameraMoved = { lat, lng, zoom ->
                     viewModel.saveMapCamera(lat, lng, zoom)
-                }
+                },
+                satellite = viewModel.mapSatellite.value
             )
 
             // 底部统计信息栏（紧凑一行）

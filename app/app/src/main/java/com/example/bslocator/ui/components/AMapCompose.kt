@@ -115,6 +115,7 @@ fun AMapCompose(
     onEstimateRequest: (Long) -> Unit = {},
     restoreCamera: Triple<Double, Double, Float>? = null,
     onCameraMoved: (Double, Double, Float) -> Unit = { _, _, _ -> },
+    satellite: Boolean = false,
     onMapReady: ((AMap) -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -161,7 +162,7 @@ fun AMapCompose(
     ) { view ->
         if (mapReady.value) {
             view.map?.let { aMap ->
-                configureMap(aMap, context, overlayState, onEstimateRequest, onCameraMoved)
+                configureMap(aMap, context, overlayState, onEstimateRequest, onCameraMoved, satellite)
                 // tab 切换导致 MapView 重建后，恢复上次的相机位置
                 if (!cameraRestored.value && restoreCamera != null) {
                     aMap.moveCamera(
@@ -184,7 +185,8 @@ private fun configureMap(
     context: Context,
     state: MapOverlayState,
     onEstimateRequest: (Long) -> Unit,
-    onCameraMoved: (Double, Double, Float) -> Unit
+    onCameraMoved: (Double, Double, Float) -> Unit,
+    satellite: Boolean
 ) {
     val myLocationStyle = MyLocationStyle()
         .myLocationType(MyLocationStyle.LOCATION_TYPE_LOCATION_ROTATE_NO_CENTER)
@@ -199,7 +201,7 @@ private fun configureMap(
         isScaleControlsEnabled = true
     }
 
-    aMap.mapType = AMap.MAP_TYPE_NORMAL
+    aMap.mapType = if (satellite) AMap.MAP_TYPE_SATELLITE else AMap.MAP_TYPE_NORMAL
 
     // 设置自定义 InfoWindow 适配器
     aMap.setInfoWindowAdapter(MeasurementInfoWindowAdapter(context))
