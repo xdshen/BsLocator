@@ -2,7 +2,7 @@
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-**[⬇ Download the APK — install on your phone directly](https://github.com/xdshen/BsLocator/releases/latest/download/BsLocator-v1.1.0-debug.apk)**
+**[⬇ Download the APK — install on your phone directly](https://github.com/xdshen/BsLocator/releases/latest/download/BsLocator-v1.1.1-debug.apk)**
 (Android 8.0+, ~40 MB, debug-signed)
 
 > Reverse-engineer the location **and** the antenna radiation pattern of an LTE/NR base station
@@ -34,10 +34,12 @@ field measurements. No prior knowledge of the site is required.
 
 The signal model combines a log-distance path loss with the
 [3GPP TR 38.901](https://www.etsi.org/deliver/etsi_tr/138900_138999/138901/) antenna pattern
-(horizontal + vertical, 30 dB front-to-back-limited). The optimizer minimizes a **Huber-robust**
-residual with analytic gradients, Armijo backtracking line search, projected parameter bounds
-and **4 multi-start initializations** (weighted centroid, strongest-signal point, bounding-box
-center, inverse-distance weighted) — the run with the best RMSE wins.
+(horizontal + vertical, 30 dB front-to-back-limited). The on-device estimator uses a **Huber-robust**
+objective with hand-derived analytic gradients and a unit-box **[0,1]⁸ projected L-BFGS optimizer**
+(m=10 memory, non-monotone line search that crosses the 25 dB front-to-back step, projected-gradient
+fallback), running **8 multi-start initializations** (4 candidate positions — signal-weighted centroid,
+strongest-signal point, bounding-box center, inverse-distance weighted — × 2 opposite initial azimuths).
+The run with the lowest Huber loss wins, and the reported fit quality is its true residual RMSE.
 
 ![Pipeline](assets/pipeline.png)
 
@@ -66,6 +68,9 @@ Positioning accuracy vs. angular coverage of the measurement campaign (macro-cel
 | Main lobe + one side lobe | 95 | 11.3 m | 1.5° | 3.8° |
 | Full 360° | 156 | **8.2 m** | **0.8°** | **2.1°** |
 | Sparse (4 directions only) | 28 | 35.4 m | 8.7° | 15.2° |
+
+*Note: the simulation table above comes from the early reference pipeline; for the v1.1.1 on-device optimizer
+and vertical-sign upgrade validation on real routes, see `docs/算法详解.md` §8.13 and `CHANGELOG.md`.*
 
 ![Coverage vs error](assets/chart1_coverage_error.png)
 ![Parameter accuracy](assets/chart2_param_accuracy.png)
@@ -106,7 +111,7 @@ distance–RSRP trend and bearing-dependent pattern attenuation:
 
 ### 1. Install
 
-1. Download **[BsLocator-v1.1.0-debug.apk](https://github.com/xdshen/BsLocator/releases/latest/download/BsLocator-v1.1.0-debug.apk)**
+1. Download **[BsLocator-v1.1.1-debug.apk](https://github.com/xdshen/BsLocator/releases/latest/download/BsLocator-v1.1.1-debug.apk)**
    (on the GitHub page, click the file, then **Download raw file**) — or just open this
    repository on your phone's browser and tap the link
 2. Allow *Install unknown apps* for your browser/file manager when Android asks
@@ -184,7 +189,7 @@ The complete study (problem analysis, algorithm design, simulation results, depl
 guidelines) is in `docs/单基站天线方向图未知_定位研究报告.md` (Chinese) and the
 companion Word document. The detailed algorithm specification — signal model formulas,
 parameter bounds, Huber loss, optimizer, multi-start strategy, robustness analysis and
-future improvements (IRLS two-round fitting, TA constraints, …) — is in
+future directions (altitude-aware 3D modeling, terrain occlusion, IMU body-shadow, …) — is in
 [`docs/算法详解.md`](docs/算法详解.md), mapped line-by-line to
 `BaseStationEstimator.kt`.
 

@@ -2,7 +2,7 @@
 
 [English](README.md) | [中文](README.zh-CN.md)
 
-**[⬇ 下载 APK — 直接在手机上安装](https://github.com/xdshen/BsLocator/releases/latest/download/BsLocator-v1.1.0-debug.apk)**
+**[⬇ 下载 APK — 直接在手机上安装](https://github.com/xdshen/BsLocator/releases/latest/download/BsLocator-v1.1.1-debug.apk)**
 （Android 8.0+，约 40 MB，debug 签名）
 
 > 只靠"绕基站走一圈"的路测数据（GPS + RSRP），就能同时反推出 LTE/NR 基站的
@@ -32,9 +32,10 @@ BsLocator 在**方向图参数完全未知**的情况下，联合优化 **8 个�
 ![原理示意](assets/principle.png)
 
 信号模型 = 对数距离路径损耗 + [3GPP TR 38.901](https://www.etsi.org/deliver/etsi_tr/138900_138999/138901/)
-天线方向图（水平 + 垂直面，30 dB 截断）。优化器采用 **Huber 鲁棒损失** + 解析梯度 +
-Armijo 回溯线搜索 + 投影梯度约束，并使用 **4 组多起点初值**（加权质心 / 最强信号点 /
-包围盒中心 / 反距离加权）避免局部最优，取 RMSE 最优的结果。
+天线方向图（水平 + 垂直面，30 dB 截断）。端上估计采用 **Huber 鲁棒目标** + 手推解析梯度 +
+**单位盒 `[0,1]⁸` 投影 L-BFGS 优化器**（m=10 内存、可跨过 25 dB 前后比阶跃的非单调线搜索 +
+投影梯度兜底），使用 **8 组多起点初值**（加权质心 / 最强信号点 / 包围盒中心 / 反距离质心 4 个位置
+× 正反 2 个初始方位角）避免局部最优，按最小 Huber 损失选优，并输出最优解对应的真实残差 RMSE。
 
 ![系统流程](assets/pipeline.png)
 
@@ -66,6 +67,9 @@ Armijo 回溯线搜索 + 投影梯度约束，并使用 **4 组多起点初值**
 
 **核心结论：测量覆盖范围至关重要**——绕基站走满 360° 时误差降至 8.2 m；
 只采主瓣也有 15 m 级精度；稀疏采样则会导致算法失效。
+
+*注：上表仿真数据来自早期离线参考流程；v1.1.1 端上优化器与垂直符号修正的真实路线验证结果见
+[`docs/算法详解.md`](docs/算法详解.md) 第 8.13 节与 `CHANGELOG.md`。*
 
 ![覆盖范围与误差](assets/chart1_coverage_error.png)
 ![参数估计精度](assets/chart2_param_accuracy.png)
@@ -104,7 +108,7 @@ Armijo 回溯线搜索 + 投影梯度约束，并使用 **4 组多起点初值**
 
 ### 1. 安装
 
-1. 下载 **[BsLocator-v1.1.0-debug.apk](https://github.com/xdshen/BsLocator/releases/latest/download/BsLocator-v1.1.0-debug.apk)**
+1. 下载 **[BsLocator-v1.1.1-debug.apk](https://github.com/xdshen/BsLocator/releases/latest/download/BsLocator-v1.1.1-debug.apk)**
    （在 GitHub 页面点开该文件后点 **Download raw file**；或直接用
    手机浏览器打开本仓库点击链接下载）
 2. 按系统提示允许浏览器/文件管理器"安装未知来源应用"
@@ -174,7 +178,7 @@ python analysis/plot_pci199.py       # 重新生成 assets/pci199_analysis.png
 完整研究内容（问题分析、算法设计、仿真结果、工程部署建议）见
 `docs/单基站天线方向图未知_定位研究报告.md` 及配套 Word 文档。
 算法的详细规格说明——信号模型公式、参数边界、Huber 损失、优化器、多起点策略、
-鲁棒性分析与未来改进（IRLS 两轮拟合、TA 距离约束等）——见
+鲁棒性分析与后续方向（海拔三维建模、地形遮挡、IMU 人体遮挡等）——见
 [`docs/算法详解.md`](docs/算法详解.md)，与 `BaseStationEstimator.kt` 逐行对应。
 
 ## 免责声明
